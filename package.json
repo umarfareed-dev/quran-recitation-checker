@@ -1,0 +1,10 @@
+{
+  "name": "quran-recitation-checker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real time Quran recitation checker: live Arabic STT plus word by word matching",
+  "main": "server/index.js",
+  "scripts": { "start": "node server/index.js" },
+  "dependencies": { "better-sqlite3": "^11.0.0", "ws": "^8.18.0" },
+  "license": "UNLICENSED"
+}

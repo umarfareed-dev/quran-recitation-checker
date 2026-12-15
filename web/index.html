@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, noarchive, nofollow, nosnippet">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<title>Tarteel API</title>
+<style>
+  @font-face { font-family: 'SurahNameV4'; src: url('/fonts/common/surah-name-v4.ttf') format('truetype'); font-display: swap; }
+  :root { --bg:#faf6ee; --card:#fffdf8; --ink:#1d1d1d; --muted:#6b6b6b; --line:#e7dcc3; --ink2:#0f2a1f;
+          --ok:#c8efc9; --bad:#ffc9c4; --cur:#fff1a8; --listen:#d8ecff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:960px; margin:0 auto; padding:20px 14px 56px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 16px; }
+  .brand-logo { height:48px; width:auto; display:block; }
+  a.logout { font-size:13px; color:var(--ink2); text-decoration:none; border:1px solid var(--line); background:#fff; padding:7px 11px; border-radius:8px; }
+  a.logout:hover { background:#0f2a1f; color:#f3ead2; border-color:#0f2a1f; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin:0 0 14px; }
+  .card h2 { margin:0 0 10px; font-size:16px; color:var(--ink2); }
+  .keybox { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .keybox input, #shownKey { flex:1; min-width:200px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size:13px;
+    padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; }
+  button { font-size:13px; padding:7px 11px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button.primary, .pick button.on { background:#0f2a1f; color:#f3ead2; border-color:#0f2a1f; }
+  button.copyBtn, #copyKey { background:#0f2a1f; color:#f3ead2; border-color:#0f2a1f; }
+  #mic { background:#1f7a3f; border-color:#1f7a3f; color:#fff; font-weight:600; }
+  #mic.rec { background:#c62828; border-color:#c62828; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.75; } }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 14px; }
+  @media (max-width:700px) { .pair { grid-template-columns:1fr; } }
+  .mushaf { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 6px 6px; overflow:auto; }
+  .mushaf h3 { margin:0 0 4px; text-align:center; font-size:12px; color:var(--muted); font-weight:600; }
+  .sh { text-align:center; margin-bottom:2px; }
+  .sh .nm { font-family:'SurahNameV4'; font-size:24px; color:var(--ink2); line-height:1.2; }
+  .line { direction:rtl; display:flex; justify-content:center; gap:.1em; align-items:center; font-size:18px; line-height:1.85; white-space:nowrap; }
+  @media (max-width:560px) { .line { font-size:16px; } }
+  .w { border-radius:3px; padding:0 1px; transition: background .15s; }
+  .w.correct { background:var(--ok); }
+  .w.wrong { background:var(--bad); outline:1px solid #e57373; }
+  .w.current { background:var(--cur); }
+  .w.listening { background:var(--listen); }
+  .pno { text-align:center; font-size:10px; color:var(--muted); margin:2px 0 6px; }
+  .pick { display:flex; gap:8px; margin:0 0 10px; }
+  .demo { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; color:var(--muted); }
+  .demo b { color:var(--ink); }
+  #status { flex:1; min-width:160px; }
+  .warn { background:#fff4d6; border:1px solid #f0d58a; color:#6b5200; border-radius:10px; padding:8px 10px; font-size:13px; margin:10px 0 0; display:none; }
+  #fetchMsg { font-size:13px; color:var(--muted); margin:0 0 8px; min-height:1.2em; }
+  .pno { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <img src="/logo.svg" alt="SunnahSource" class="brand-logo">
+    <a class="logout" href="/logout">Log out</a>
+  </div>
+  <div class="card">
+    <h2>Quran &amp; Tajweed API</h2>
+    <div class="keybox">
+      <input id="shownQuranKey" readonly value="__QURAN_KEY__">
+      <button type="button" class="copyBtn" id="copyQuranKey">Copy key</button>
+    </div>
+    <p>Use this key for the Quran and tajweed REST endpoints. Send it as the <code>x-api-key</code> header.</p>
+    <p><b>Example</b></p>
+    <pre style="white-space:pre-wrap;background:#f4f4f4;padding:10px;border-radius:8px;font-size:13px">curl -s -H "x-api-key: __QURAN_KEY__" "http://localhost:7332/api/v1/surah/1"
+curl -s -H "x-api-key: __QURAN_KEY__" "http://localhost:7332/api/v1/surah/1?tajweed=false"</pre>
+  </div>
+  <div id="fetchMsg"></div>
+  <div id="boards"></div>
+  <div class="card">
+    <h2>Real-time recitation API</h2>
+    <div class="keybox">
+      <input id="shownRecitationKey" readonly value="__RECITATION_KEY__">
+      <button type="button" class="copyBtn" id="copyRecitationKey">Copy key</button>
+    </div>
+    <p>Use this key to check Quran recitation live. Open a WebSocket, stream the reader's microphone audio, and the server sends back each word as correct or wrong, so you can show mistakes in real time.</p>
+    <p><b>WebSocket URL</b></p>
+    <pre style="white-space:pre-wrap;background:#f4f4f4;padding:10px;border-radius:8px;font-size:13px">wss://localhost:7332/ws/live?surah=1&amp;api_key=YOUR_API_KEY</pre>
+    <p><b>Audio</b>: send raw 16 kHz mono 16-bit PCM chunks (about 0.1 s each) as binary messages. Send {"type":"CloseStream"} when done.</p>
+    <p><b>Reply</b>: JSON messages like {"type":"ready"} and {"data":{"words":[{"id":12,"status":"correct"}],"progress":{"correct":5,"wrong":1}}}. Status is correct, wrong, current or listening.</p>
+    <p><b>Example (JavaScript)</b></p>
+    <pre style="white-space:pre-wrap;background:#f4f4f4;padding:10px;border-radius:8px;font-size:13px">const ws = new WebSocket("wss://localhost:7332/ws/live?surah=1&amp;api_key=YOUR_API_KEY");
+ws.binaryType = "arraybuffer";
+ws.onmessage = (e) =&gt; {
+  const msg = JSON.parse(e.data);
+  if (msg.data) console.log(msg.data.words, msg.data.progress);
+};
+// send each 16 kHz Int16 PCM chunk from the microphone:
+// ws.send(pcmChunk.buffer);</pre>
+  </div>
+  <div style="display:none">
+    <button id="pick1"></button><button id="pick114"></button><button id="mic"></button><button id="reset"></button>
+    <span id="status"></span><b id="pc"></b><b id="pw"></b><div id="secureWarn"></div><a id="httpsLink"></a>
+    <input id="shownKey" readonly value=""><button type="button" id="copyKey"></button>
+  </div>
+</div>
+<script>const t="__QURAN_KEY__";(()=>{document.addEventListener("contextmenu",t=>t.preventDefault()),document.addEventListener("keydown",t=>{const e=(t.key||"").toLowerCase(),n=t.ctrlKey||t.metaKey;return"F12"===t.key||n&&t.shiftKey&&("i"===e||"j"===e||"c"===e)?(t.preventDefault(),void t.stopPropagation()):!n||t.shiftKey||t.altKey||"u"!==e?t.metaKey&&t.altKey&&("i"===e||"j"===e||"c"===e||"u"===e)?(t.preventDefault(),void t.stopPropagation()):void 0:(t.preventDefault(),void t.stopPropagation())},!0);const e=t=>document.getElementById(t),n=new Set,o={1:new Map,114:new Map};let a=1,s=null,c=null;function r(t){e("status").textContent=t}async function i(e){const n=await fetch(e,{headers:{"x-api-key":t}}),o=await n.json().catch(()=>({}));if(!n.ok)throw new Error(o.error||"HTTP "+n.status);return o}async function l(t,e){const o=(e?"qtj":"qv2")+t.page;if(n.has(o))return o;const a=e?`url(${t.tajweed_woff2}) format('woff2'), url(${t.tajweed_ttf}) format('truetype')`:`url(${t.v2_ttf}) format('truetype')`,s=new FontFace(o,a,{display:"block"});return await s.load(),document.fonts.add(s),n.add(o),o}function d(t,e,n){const a=t.querySelector("h3");t.innerHTML="",a&&t.appendChild(a);const s=e.surah,c=document.createElement("div");c.className="sh",c.innerHTML=`<div class="nm">${s.surah_name_glyph||""}</div>`,t.appendChild(c);const r=new Map;for(const t of e.verses)for(const e of t.words||[]){r.has(e.page)||r.set(e.page,new Map);const t=r.get(e.page);t.has(e.line)||t.set(e.line,[]),t.get(e.line).push(e)}const i=o[s.id]||(o[s.id]=new Map);for(const[e,o]of[...r.entries()].sort((t,e)=>t[0]-e[0])){const a=document.createElement("div");a.className="page";const s=(n?"qtj":"qv2")+e;for(const[,t]of[...o.entries()].sort((t,e)=>t[0]-e[0])){const e=document.createElement("div");e.className="line",e.style.fontFamily=`'${s}'`;for(const n of t){const t=document.createElement("span");t.className="w"+("end"===n.type?" end":""),t.textContent=n.glyph,null!=n.matcher_word_id&&(i.has(n.matcher_word_id)||i.set(n.matcher_word_id,[]),i.get(n.matcher_word_id).push(t)),e.appendChild(t)}a.appendChild(e)}const c=document.createElement("div");c.className="pno",c.textContent=e,a.appendChild(c),t.appendChild(a)}}function p(t){(o[t]||new Map).forEach(t=>t.forEach(t=>t.classList.remove("correct","wrong","current","listening")))}function u(){if(s){try{1===s.readyState&&s.send(JSON.stringify({type:"CloseStream"})),s.close()}catch(t){}s=null}if(c){try{c.stream.getTracks().forEach(t=>t.stop()),c.ctx.close()}catch(t){}c=null}e("mic").classList.remove("rec"),e("mic").textContent="Start reciting"}function h(t){u(),a=t,e("pick1").classList.toggle("on",1===t),e("pick114").classList.toggle("on",114===t),p(1),p(114),e("pc").textContent=0,e("pw").textContent=0,r(1===t?"Al-Fatiha — press Start reciting.":"An-Nas — press Start reciting.")}e("copyKey").onclick=async()=>{try{await navigator.clipboard.writeText(t),e("copyKey").textContent="Copied",setTimeout(()=>e("copyKey").textContent="Copy key",1200)}catch(t){e("shownKey").select()}},e("mic").onclick=()=>c?u():async function(){if(!window.isSecureContext||!navigator.mediaDevices)return e("secureWarn").style.display="block",r("Mic blocked on http:// — use the https link.");let n;try{n=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:!0,noiseSuppression:!0}})}catch(t){return r("Mic permission denied: "+t.message)}const i="https:"===location.protocol?"wss":"ws";s=new WebSocket(`${i}://${location.host}/ws/live?surah=${a}&api_key=${encodeURIComponent(t)}`),s.binaryType="arraybuffer",s.onmessage=t=>{try{const n=JSON.parse(t.data);"ready"===n.type&&r("Listening… recite now."),function(t){if(!t)return;t.error&&r("⚠ "+t.error);const n=o[a]||new Map;for(const e of t.words||[]){const t=n.get(e.id)||[];for(const n of t)n.classList.remove("correct","wrong","current","listening"),["correct","wrong","current","listening"].includes(e.status)&&n.classList.add(e.status)}t.progress&&(e("pc").textContent=t.progress.correct,e("pw").textContent=t.progress.wrong),t.groqChunk&&r("Heard: "+t.groqChunk)}(n.data)}catch(t){}},s.onclose=t=>{c&&r("Connection closed"+(1006===t.code?" (check API key)":"")),u()},s.onerror=()=>r("WebSocket error");const l=new(window.AudioContext||window.webkitAudioContext),d=URL.createObjectURL(new Blob(["class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('pcm-tap',P);"],{type:"application/javascript"}));await l.audioWorklet.addModule(d);const p=l.createMediaStreamSource(n),h=new AudioWorkletNode(l,"pcm-tap"),m=l.sampleRate/16e3;let f=[],w=0;h.port.onmessage=t=>{if(!s||1!==s.readyState)return;const e=t.data,n=[];for(let t=0;t<e.length;t++)w+=1,w>=m&&(w-=m,n.push(e[t]));if(f.push(...n),f.length>=1600){const t=new Int16Array(f.length);for(let e=0;e<f.length;e++){const n=Math.max(-1,Math.min(1,f[e]));t[e]=n<0?32768*n:32767*n}s.send(t.buffer),f=[]}},p.connect(h),c={ctx:l,stream:n,node:h},e("mic").classList.add("rec"),e("mic").textContent="Stop",r("Connecting…")}(),e("reset").onclick=()=>{u(),p(a),e("pc").textContent=0,e("pw").textContent=0,r("Reset. Press Start reciting.")},e("pick1").onclick=()=>h(1),e("pick114").onclick=()=>h(114),"http:"===location.protocol&&(e("httpsLink").href="https://"+location.host+location.pathname),(async()=>{try{const[n,o,a,s]=await Promise.all([i("/api/v1/surah/1"),i("/api/v1/surah/1?tajweed=false"),i("/api/v1/surah/114"),i("/api/v1/surah/114?tajweed=false")]),c=new FontFace("SurahNameV4",'url(/fonts/common/surah-name-v4.ttf) format("truetype")'),p=[];for(const[h,m]of[[n,!0],[o,!1],[a,!0],[s,!1]])for(const f of(h.fonts||[]).slice(0,2))p.push(l(f,m));await Promise.all([c.load().then(t=>document.fonts.add(t)),...p]);const u=e("boards");function t(t,e,n,o,a,s){const c=document.createElement("div");c.className="pair";const r=document.createElement("div");r.className="mushaf",r.innerHTML=`<h3>${t}</h3>`;const i=document.createElement("div");i.className="mushaf",i.innerHTML=`<h3>${e}</h3>`,c.append(r,i),u.appendChild(c),d(r,n,a),d(i,o,s)}t("Al-Fatiha — with tajweed","Al-Fatiha — without tajweed",n,o,!0,!1),t("An-Nas — with tajweed","An-Nas — without tajweed",a,s,!0,!1),e("fetchMsg").textContent="",r("Al-Fatiha — press Start reciting.")}catch(w){e("fetchMsg").textContent="⚠ "+w.message}})()})();</script>
+
+<script>
+(function () {
+  function bindCopy(btnId, inputId) {
+    var btn = document.getElementById(btnId);
+    var input = document.getElementById(inputId);
+    if (!btn || !input) return;
+    btn.addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(input.value);
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy key'; }, 1200);
+      } catch (err) {
+        input.select();
+      }
+    });
+  }
+  bindCopy('copyQuranKey', 'shownQuranKey');
+  bindCopy('copyRecitationKey', 'shownRecitationKey');
+})();
+</script>
+</body>
+</html>
