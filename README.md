@@ -2,7 +2,7 @@
 
 A Node.js server and web client that listens to a reciter through the microphone, transcribes Arabic speech in real time and follows the recitation word by word against the Mushaf text, highlighting the current word and flagging skipped or wrong words.
 
-Live product: [alifislam.cloud](https://alifislam.cloud) · Related API: [quranicapi.online](https://quranicapi.online)
+Live product: [alifislam.cloud](https://alifislam.cloud)
 
 ## Features in this showcase
 
